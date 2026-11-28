@@ -1,0 +1,117 @@
+name: Release
+
+# Push a vX.Y.Z tag to release:
+# 1. check every version number matches the tag;
+# 2. build the .rbxm with the pinned Rojo and attach it to a new GitHub
+#    release, with that version's CHANGELOG.md section as the notes;
+# 3. publish to Wally and pesde, if their tokens are set
+#    (secrets WALLY_TOKEN and PESDE_TOKEN; otherwise that step is skipped).
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+env:
+  PACKAGE: Rewind
+  ROJO_VERSION: v7.7.1
+  WALLY_VERSION: v0.3.2
+  PESDE_VERSION: v0.7.4+registry.0.2.3
+  PESDE_ASSET: pesde-0.7.4-linux-x86_64.zip
+
+jobs:
+  release:
+    name: Build and create the GitHub release
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check every version number matches the tag
+        run: |
+          init=$(sed -n 's/^local VERSION = "\(.*\)"$/\1/p' src/init.luau)
+          wally=$(sed -n 's/^version = "\(.*\)"$/\1/p' wally.toml)
+          pesde=$(sed -n 's/^version = "\(.*\)"$/\1/p' pesde.toml)
+          status=0
+          for pair in "src/init.luau=$init" "wally.toml=$wally" "pesde.toml=$pesde"; do
+            if [ "v${pair#*=}" != "$TAG" ]; then
+              echo "::error::${pair%%=*} says '${pair#*=}' but the tag is $TAG"
+              status=1
+            fi
+          done
+          exit $status
+
+      - name: Install Rojo (pinned)
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP"
+          gh release download "$ROJO_VERSION" --repo rojo-rbx/rojo --pattern "rojo-${ROJO_VERSION#v}-linux-x86_64.zip"
+          unzip -o -q "rojo-${ROJO_VERSION#v}-linux-x86_64.zip" -d "$RUNNER_TEMP/bin"
+          chmod +x "$RUNNER_TEMP/bin/rojo"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Build
+        run: |
+          mkdir -p build
+          rojo build default.project.json -o "build/$PACKAGE.rbxm"
+          sha256sum "build/$PACKAGE.rbxm"
+
+      - name: Create the release
+        run: |
+          # The section of CHANGELOG.md under "## [X.Y.Z]", up to the next "## ".
+          version="${TAG#v}"
+          notes=$(awk -v heading="## [$version]" '
+            index($0, heading) == 1 { found = 1; next }
+            found && /^## / { exit }
+            found { print }
+          ' CHANGELOG.md)
+          gh release create "$TAG" "build/$PACKAGE.rbxm" \
+            --title "$PACKAGE $TAG" \
+            --notes "${notes:-See CHANGELOG.md.}"
+
+  registries:
+    name: Publish to Wally and pesde
+    needs: release
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      WALLY_TOKEN: ${{ secrets.WALLY_TOKEN }}
+      PESDE_TOKEN: ${{ secrets.PESDE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Wally and pesde (pinned)
+        run: |
+          mkdir -p "$RUNNER_TEMP/tools" "$RUNNER_TEMP/bin"
+          cd "$RUNNER_TEMP/tools"
+          gh release download "$WALLY_VERSION" --repo UpliftGames/wally --pattern "wally-${WALLY_VERSION}-linux.zip"
+          gh release download "$PESDE_VERSION" --repo pesde-pkg/pesde --pattern "$PESDE_ASSET"
+          for archive in *.zip; do unzip -o -q "$archive" -d "$RUNNER_TEMP/bin"; done
+          chmod +x "$RUNNER_TEMP/bin"/*
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Check the packages contain only the library
+        run: python3 scripts/check-packages.py
+
+      - name: Publish to Wally
+        run: |
+          if [ -z "$WALLY_TOKEN" ]; then
+            echo "::notice::WALLY_TOKEN isn't set; skipping Wally."
+            exit 0
+          fi
+          wally login --token "$WALLY_TOKEN"
+          wally publish
+
+      - name: Publish to pesde
+        run: |
+          if [ -z "$PESDE_TOKEN" ]; then
+            echo "::notice::PESDE_TOKEN isn't set; skipping pesde."
+            exit 0
+          fi
+          pesde auth login --token "$PESDE_TOKEN"
+          pesde install
+          pesde publish --yes

@@ -1,0 +1,39 @@
+{
+	"name": "Rewind Dev Place",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"Packages": {
+				"$className": "Folder",
+				"Rewind": {
+					"$path": "src"
+				}
+			},
+			"RewindExample": {
+				"$path": "examples/shared"
+			}
+		},
+		"ServerScriptService": {
+			"RewindExample": {
+				"$path": "examples/server"
+			}
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"RewindExample": {
+					"$path": "examples/client"
+				}
+			}
+		},
+		"Workspace": {
+			"Floor": {
+				"$className": "Part",
+				"$properties": {
+					"Anchored": true,
+					"Size": [200, 1, 200],
+					"Position": [0, -0.5, 0]
+				}
+			}
+		}
+	}
+}
