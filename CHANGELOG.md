@@ -6,6 +6,17 @@ All notable changes to Rewind are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `Rewind.Authority` no longer freezes a player for good after a network outage of about a third of a second or more, or when a player's first inputs are lost. Gaps longer than `maxCatchUp` are now skipped without simulating them, and `lossWait` applies once per gap instead of once per lost tick.
+- `Authority:reset` no longer lets an input from before the reset be repeated after it.
+- `Timeline:sample` returns the newest state for a NaN time instead of a NaN state, and `Timeline:push` refuses infinite times.
+- `Codec.f32` and `Codec.string` now error when encoding a number too big for an f32 or invalid UTF-8, which the other side would refuse to decode.
+
+### Added
+
+- `authority.skipped`: how many ticks were skipped after an outage.
+
 ## [0.1.0] - 2026-11-29
 
 The first release.

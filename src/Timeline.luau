@@ -33,8 +33,8 @@ export type Timeline<State> = {
 	--- and returns false (unreliable channels reorder packets).
 	push: (self: Timeline<State>, time: number, state: State) -> boolean,
 	--- The state at `time`, blended between the two around it. Before the
-	--- oldest state it returns the oldest, after the newest the newest. Nil
-	--- only when empty.
+	--- oldest state it returns the oldest, after the newest (or for NaN) the
+	--- newest. Nil only when empty.
 	sample: (self: Timeline<State>, time: number) -> State?,
 	--- The newest time and state, if any.
 	latest: (self: Timeline<State>) -> (number?, State?),
@@ -66,7 +66,7 @@ function Timeline.new(config: TimelineConfig<any>?): Timeline<any>
 end
 
 function Timeline.push<State>(self: Timeline<State>, time: number, state: State): boolean
-	if type(time) ~= "number" or time ~= time then
+	if type(time) ~= "number" or time ~= time or math.abs(time) == math.huge then
 		return false
 	end
 	local times, states = self._times, self._states
@@ -104,7 +104,9 @@ function Timeline.sample<State>(self: Timeline<State>, time: number): State?
 	if time <= times[1] then
 		return states[1]
 	end
-	if time >= times[count] then
+	-- NaN compares false with everything. A client can send one as a shot
+	-- time, so don't rewind for it, and don't blend it into the state.
+	if time >= times[count] or time ~= time then
 		return states[count]
 	end
 	-- Binary search for the last time <= `time`.
