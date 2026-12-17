@@ -98,8 +98,8 @@ local authority = Rewind.Authority.new({
 	simulate = simulate,
 	validateInput = nil, -- optional: reject malformed inputs
 	maxCatchUp = 3,      -- optional: most ticks per step() after jitter
-	maxBuffer = 32,      -- optional: how far ahead of the server inputs may be
-	lossWait = 2,        -- optional: steps to wait for a lost input before repeating the last one
+	maxBuffer = 32,      -- optional: how far ahead of the server inputs may be, and the most kept waiting
+	lossWait = 2,        -- optional: steps to wait for lost inputs before filling or skipping them
 })
 ```
 
@@ -108,9 +108,11 @@ local authority = Rewind.Authority.new({
 | `authority:receive(tick, input)` | Buffers an input. Returns `false` and `"Old"`, `"Duplicate"`, `"TooFarAhead"` or `"Invalid"` if refused |
 | `authority:step()` | Call once per server tick. Simulates the inputs that are due and returns how many it simulated |
 | `authority:reset(tick, state)` | Starts again. Tell the client so it resets its predictor |
-| `authority.state`, `.tick`, `.filled` | |
+| `authority.state`, `.tick`, `.filled`, `.skipped` | `filled` counts lost inputs replaced by the last one, `skipped` ticks passed over after an outage |
 
-**Why it's safe:** each `step()` earns one tick of credit, saved up to `maxCatchUp`, so a client sending inputs faster than real time gains nothing. Inputs are only ever simulated, never trusted as state. When a tick's input is lost but later ones have arrived, the server waits `lossWait` steps, then repeats the last input and moves on; the client corrects when the server's state arrives.
+**Why it's safe:** each `step()` earns one tick of credit, saved up to `maxCatchUp`, so a client sending inputs faster than real time gains nothing. Inputs are only ever simulated, never trusted as state.
+
+**When inputs are lost** but later ones have arrived, the server waits `lossWait` steps, then moves on. It repeats the last input for a gap of up to `maxCatchUp` ticks. It skips a longer gap, such as a network outage, without simulating it, so the player stands still for those ticks. Either way the client corrects when the server's state arrives.
 
 ## Timeline
 
@@ -123,7 +125,7 @@ local shown = timeline:sample(serverTimeNow - 0.1) -- blended between the two st
 - **Interpolation:** draw other players about 100 ms in the past, so there are always two snapshots to blend between.
 - **Lag compensation:** keep a timeline per hitbox on the server and check a shot against `timeline:sample(shotTime)`, where `shotTime` is what the shooter saw. Cap how far back you rewind.
 
-`sample` holds the oldest or newest state outside the range; it doesn't extrapolate. Pass `lerp` to blend your own types. The default handles numbers, `Vector3`, `CFrame`, `Vector2`, `Color3`, `UDim2` and tables of them.
+`sample` holds the oldest or newest state outside the range; it doesn't extrapolate. A NaN time gives the newest state. Pass `lerp` to blend your own types. The default handles numbers, `Vector3`, `CFrame`, `Vector2`, `Color3`, `UDim2` and tables of them.
 
 ## Codec
 

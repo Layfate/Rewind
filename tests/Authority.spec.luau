@@ -101,7 +101,104 @@ return function(t)
 		end)
 	end)
 
+	describe("after an outage", function()
+		-- The most delay an outage may leave behind with the default config:
+		-- lossWait + maxCatchUp + 1. It must not grow with each outage.
+		local MAX_DELAY = 6
+
+		-- A client and server in step, with every packet in [from, to] lost,
+		-- and again every `every` ticks.
+		local function run(from, to, config, every)
+			local authority = newAuthority(config)
+			local predictor = Rewind.Predictor.new({ state = Movement.start(), simulate = Movement.simulate })
+			for now = 1, 600 do
+				predictor:predict({ move = 1 })
+				local phase = if every then now % every else now
+				local online = phase < from or phase > to
+				if online then
+					for _, entry in predictor:recentInputs(4) do
+						authority:receive(entry.tick, entry.input)
+					end
+				end
+				local before = authority.tick - authority.skipped
+				local simulated = authority:step()
+				expect(authority.tick - authority.skipped - before).toBe(simulated)
+				expect(authority.tick <= now).toBe(true)
+				if online then
+					predictor:reconcile(authority.tick, authority.state)
+				end
+			end
+			return authority, predictor
+		end
+
+		it("recovers from outages of any length", function()
+			for _, length in { 1, 4, 5, 8, 20, 40, 200 } do
+				local authority, predictor = run(100, 99 + length)
+				expect(authority.tick >= 600 - MAX_DELAY).toBe(true)
+				expect(predictor.ackTick).toBe(authority.tick)
+			end
+		end)
+
+		it("doesn't fall further behind with each outage", function()
+			for _, length in { 4, 5, 8, 20, 40 } do
+				local authority = run(50, 49 + length, nil, 100)
+				expect(authority.tick >= 600 - MAX_DELAY).toBe(true)
+			end
+		end)
+
+		it("starts even when the first inputs are lost", function()
+			for _, length in { 4, 5, 20, 40 } do
+				local authority = run(1, length)
+				expect(authority.tick >= 600 - MAX_DELAY).toBe(true)
+				expect(authority.filled).toBe(0)
+			end
+		end)
+
+		it("recovers with the smallest limits", function()
+			local authority = run(100, 140, { maxCatchUp = 1, maxBuffer = 1, lossWait = 0 })
+			expect(authority.tick >= 600 - MAX_DELAY).toBe(true)
+		end)
+
+		it("skips a long gap without simulating it", function()
+			local authority = newAuthority({ lossWait = 0 })
+			authority:receive(1, { move = 1 })
+			authority:step()
+			local x = authority.state.x
+			for _ = 1, 20 do
+				authority:step()
+			end
+			authority:receive(20, { move = 0 })
+			expect(authority:step()).toBe(1)
+			expect(authority.tick).toBe(20)
+			expect(authority.skipped).toBe(18)
+			expect(authority.filled).toBe(0)
+			expect(authority.state.x).toBe(x)
+		end)
+
+		it("a client can't skip ahead of the server's clock", function()
+			local authority = newAuthority({ maxBuffer = 32, lossWait = 0 })
+			for now = 1, 100 do
+				authority:receive(now + 31, { move = 1 })
+				authority:step()
+				expect(authority.tick <= now).toBe(true)
+				expect(authority:buffered() <= 32).toBe(true)
+			end
+		end)
+	end)
+
 	describe("reset", function()
+		it("doesn't repeat an input from before the reset", function()
+			local authority = newAuthority({ lossWait = 0 })
+			authority:receive(1, { move = 1 })
+			authority:step()
+			authority:reset(10, { x = 0, v = 0 })
+			authority:receive(12, { move = 0 })
+			authority:step()
+			authority:step()
+			expect(authority.tick).toBe(12)
+			expect(authority.state.x).toBe(0)
+		end)
+
 		it("clears the buffer and moves to the new tick", function()
 			local authority = newAuthority()
 			authority:receive(1, { move = 1 })

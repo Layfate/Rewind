@@ -165,12 +165,18 @@ local function integer(kind: string, bytes: number, min: number, max: number, re
 	})
 end
 
-local function float(kind: string, bytes: number, read: any, write: any): any
+-- The smallest number that rounds to infinity as an f32: 2^128 - 2^103.
+local F32_OVERFLOW = 2 ^ 128 - 2 ^ 103
+
+local function float(kind: string, bytes: number, limit: number, read: any, write: any): any
 	return make({
 		kind = kind,
 		_size = function(value)
 			if type(value) ~= "number" or not isFinite(value) then
 				fail(("%s must be a finite number, got %s"):format(kind, tostring(value)))
+			end
+			if math.abs(value) >= limit then
+				fail(("%s can't hold %s"):format(kind, tostring(value)))
 			end
 			return bytes
 		end,
@@ -198,9 +204,9 @@ Codec.i8 = integer("i8", 1, -128, 127, buffer.readi8, buffer.writei8) :: Codec<n
 Codec.i16 = integer("i16", 2, -32768, 32767, buffer.readi16, buffer.writei16) :: Codec<number>
 Codec.i32 = integer("i32", 4, -2147483648, 2147483647, buffer.readi32, buffer.writei32) :: Codec<number>
 --- 32-bit float: about 7 significant digits. NaN and infinity are refused.
-Codec.f32 = float("f32", 4, buffer.readf32, buffer.writef32) :: Codec<number>
+Codec.f32 = float("f32", 4, F32_OVERFLOW, buffer.readf32, buffer.writef32) :: Codec<number>
 --- 64-bit float: a full Luau number. NaN and infinity are refused.
-Codec.f64 = float("f64", 8, buffer.readf64, buffer.writef64) :: Codec<number>
+Codec.f64 = float("f64", 8, math.huge, buffer.readf64, buffer.writef64) :: Codec<number>
 
 --- One byte: 0 or 1. Any other byte is refused.
 Codec.bool = make({
@@ -306,6 +312,9 @@ function Codec.string(maxBytes: number): Codec<string>
 			end
 			if #value > maxBytes then
 				fail(("string is %d bytes, more than the %d allowed"):format(#value, maxBytes))
+			end
+			if utf8.len(value) == nil then
+				fail("string isn't valid UTF-8")
 			end
 			return prefix + #value
 		end,
