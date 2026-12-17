@@ -10,15 +10,15 @@ permissions:
   contents: read
 
 env:
-  STYLUA_VERSION: v2.6.0
-  SELENE_VERSION: 0.32.0
-  ROJO_VERSION: v7.7.1
-  LUAU_LSP_VERSION: 1.70.1
-  LUAU_VERSION: "0.748"
-  LUNE_VERSION: v0.11.1
+  STYLUA_VERSION: v2.7.0
+  SELENE_VERSION: 0.33.0
+  ROJO_VERSION: v7.8.0
+  LUAU_LSP_VERSION: 1.71.0
+  LUAU_VERSION: "0.750"
+  LUNE_VERSION: v0.11.2
   WALLY_VERSION: v0.3.2
-  PESDE_VERSION: v0.7.4+registry.0.2.3
-  PESDE_ASSET: pesde-0.7.4-linux-x86_64.zip
+  PESDE_VERSION: v0.7.6+registry.0.2.4
+  PESDE_ASSET: pesde-0.7.6-linux-x86_64.zip
 
 jobs:
   checks:
