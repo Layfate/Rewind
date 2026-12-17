@@ -23,7 +23,7 @@ local Predictor = require("@self/Predictor")
 local Ticker = require("@self/Ticker")
 local Timeline = require("@self/Timeline")
 
-local VERSION = "0.1.0"
+local VERSION = "0.1.1"
 
 export type Simulate<State, Input> = Predictor.Simulate<State, Input>
 export type PredictorConfig<State, Input> = Predictor.PredictorConfig<State, Input>

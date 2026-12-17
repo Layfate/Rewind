@@ -48,7 +48,7 @@ There's a complete, playable example in [`examples/`](examples): a kinematic cha
 
 ```toml
 [dependencies]
-Rewind = "layfate/rewind@0.1.0"
+Rewind = "layfate/rewind@0.1.1"
 ```
 
 **pesde**
