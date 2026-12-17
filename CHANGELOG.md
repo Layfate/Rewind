@@ -6,6 +6,8 @@ All notable changes to Rewind are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-18
+
 ### Fixed
 
 - `Rewind.Authority` no longer freezes a player for good after a network outage of about a third of a second or more, or when a player's first inputs are lost. Gaps longer than `maxCatchUp` are now skipped without simulating them, and `lossWait` applies once per gap instead of once per lost tick.

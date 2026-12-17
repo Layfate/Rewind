@@ -2,7 +2,7 @@
 # The scope must match the Wally account the package is published from.
 name = "layfate/rewind"
 description = "Client prediction, server reconciliation, interpolation and lag compensation for Roblox, with safe buffer codecs for UnreliableRemoteEvent."
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Zense"]
 license = "MIT"
 repository = "https://github.com/Layfate/Rewind"
