@@ -120,6 +120,27 @@ return function(t)
 		end)
 	end)
 
+	describe("encoding what the other side would refuse", function()
+		it("errors for numbers too big for an f32", function()
+			expect(function()
+				Codec.f32:encode(1e300)
+			end).toThrow("f32 can't hold")
+			expect(function()
+				Codec.f32:encode(-(2 ^ 128 - 2 ^ 103))
+			end).toThrow("f32 can't hold")
+			-- The largest f32 is fine.
+			local largest = 2 ^ 128 - 2 ^ 104
+			expect(Codec.f32:decode(Codec.f32:encode(largest))).toBe(largest)
+			expect(Codec.f64:decode(Codec.f64:encode(1e300))).toBe(1e300)
+		end)
+
+		it("errors for strings that aren't valid UTF-8", function()
+			expect(function()
+				Codec.string(10):encode("\255")
+			end).toThrow("UTF-8")
+		end)
+	end)
+
 	describe("composites", function()
 		local Input = Codec.struct({
 			move = Codec.struct({ x = Codec.ranged(-1, 1), z = Codec.ranged(-1, 1) }),

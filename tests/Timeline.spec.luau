@@ -27,6 +27,14 @@ return function(t)
 			expect(timeline:sample(5).x).toBe(10)
 		end)
 
+		it("gives the newest state for NaN, which a client could send", function()
+			local timeline = Rewind.Timeline.new()
+			timeline:push(1, { x = 0 })
+			timeline:push(2, { x = 10 })
+			timeline:push(3, { x = 20 })
+			expect(timeline:sample(0 / 0).x).toBe(20)
+		end)
+
 		it("uses a custom lerp", function()
 			local timeline = Rewind.Timeline.new({
 				lerp = function(a, b, alpha)
@@ -47,6 +55,13 @@ return function(t)
 			expect(timeline:push(1, 1)).toBe(false)
 			expect(timeline:push(2, 2)).toBe(false)
 			expect(timeline:size()).toBe(1)
+		end)
+
+		it("refuses times that aren't finite", function()
+			local timeline = Rewind.Timeline.new()
+			expect(timeline:push(math.huge, 1)).toBe(false)
+			expect(timeline:push(0 / 0, 1)).toBe(false)
+			expect(timeline:push(1, 1)).toBe(true)
 		end)
 
 		it("keeps about `duration` seconds, plus one state to blend from", function()
