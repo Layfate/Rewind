@@ -6,6 +6,18 @@ All notable changes to Rewind are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-22
+
+No changes to the library's code: this release is about how it's built.
+
+### Added
+
+- `Rewind.rbxm` on each GitHub release comes with a signed attestation of the workflow run that built it. Check a download with `gh attestation verify Rewind.rbxm --repo Layfate/Rewind`.
+
+### Changed
+
+- Releases are built with Rojo 7.8.1, only from commits on `main` that pass every check, with tools whose downloads are pinned by SHA-256.
+
 ## [0.1.1] - 2026-12-18
 
 ### Fixed
