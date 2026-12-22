@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Updates the tools in rokit.toml. GitHub Actions are left to Dependabot (.github/dependabot.yml).",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["custom.regex"],
+  "minimumReleaseAge": "7 days",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Tools in rokit.toml, written as \"owner/repo@version\"",
+      "managerFilePatterns": ["/^rokit\\.toml$/"],
+      "matchStrings": ["\"(?<depName>[\\w.-]+/[\\w.-]+)@(?<currentValue>[^\"]+)\""],
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "loose",
+      "extractVersionTemplate": "^v?(?<version>.+)$"
+    }
+  ],
+  "prBodyNotes": [
+    "CI fails until `tools.lock` is updated: check out this branch, run `python3 scripts/tools.py lock`, review the new hashes and push."
+  ]
+}
