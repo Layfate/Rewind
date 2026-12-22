@@ -57,7 +57,13 @@ Rewind = "layfate/rewind@0.1.1"
 pesde add zense/rewind
 ```
 
-**Manually:** download `Rewind.rbxm` from the [latest release](https://github.com/Layfate/Rewind/releases/latest) and put it in `ReplicatedStorage`.
+The two names are the same package: each registry's scope is the account it's published from.
+
+**Manually:** download `Rewind.rbxm` from the [latest release](https://github.com/Layfate/Rewind/releases/latest) and put it in `ReplicatedStorage`. Each release's model carries a signed attestation of the workflow run that built it from the tagged commit. To check yours:
+
+```sh
+gh attestation verify Rewind.rbxm --repo Layfate/Rewind
+```
 
 ### Requirements
 
@@ -171,9 +177,11 @@ scripts/check-types.sh globalTypes.d.luau  # types, including the tests that mus
 rojo serve dev.project.json                # the example in Studio
 ```
 
-The tests include an end-to-end run: a client and a server over a simulated network with latency, jitter and 20% packet loss in both directions, using the real codecs. Across 10 seeds, the client must end up in exactly the server's state. `check-types.sh` needs the Roblox type definitions from [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp/blob/main/scripts/globalTypes.d.luau). CI runs all of these on every push and pull request.
+**Tool versions** are written only in `rokit.toml`. CI installs the same versions from `tools.lock`, which pins the SHA-256 of each tool's Linux download and of the Roblox type definitions, and refuses any download that doesn't match. After changing a version in `rokit.toml`, run `python3 scripts/tools.py lock`, review the new hashes and commit both files; CI fails until they agree. Renovate opens pull requests for new tool versions (`renovate.json`) and Dependabot for the GitHub Actions, which are pinned to commit SHAs. Both wait a week after a release before proposing it.
 
-**Releasing:** bump the version in `src/init.luau`, `wally.toml` and `pesde.toml`, add a `CHANGELOG.md` section, and push a `vX.Y.Z` tag. The release workflow builds `Rewind.rbxm`, creates the GitHub release and publishes to Wally and pesde when the `WALLY_TOKEN` and `PESDE_TOKEN` secrets are set.
+The tests include an end-to-end run: a client and a server over a simulated network with latency, jitter and 20% packet loss in both directions, using the real codecs. Across 10 seeds, the client must end up in exactly the server's state. `check-types.sh` needs the Roblox type definitions from [luau-lsp](https://github.com/JohnnyMorganz/luau-lsp/blob/main/scripts/globalTypes.d.luau); `python3 scripts/tools.py install DIR globalTypes.d.luau` downloads the pinned copy. CI runs all of these on every push and pull request.
+
+**Releasing:** bump the version in `src/init.luau`, `wally.toml`, `pesde.toml` and the Wally line above, add a `CHANGELOG.md` section, and push a `vX.Y.Z` tag on `main`. CI checks on every push that these versions agree (`scripts/check-versions.py`). The release workflow runs every CI check, refuses a tag that isn't on `main` or doesn't match the versions, then builds and attests `Rewind.rbxm` and creates the GitHub release. Last, from the `release` environment, it publishes to Wally and pesde when the `WALLY_TOKEN` and `PESDE_TOKEN` secrets are set. Give that environment required reviewers in the repository settings to approve each publish.
 
 ## License
 
