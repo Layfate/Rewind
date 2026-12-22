@@ -2,9 +2,9 @@
 # The Linux download and SHA-256 CI uses for each tool.
 
 [tools.luau]
-version = "0.750"
-url = "https://github.com/luau-lang/luau/releases/download/0.750/luau-ubuntu.zip"
-sha256 = "4590dfc8af7dfcec163ab8a0947a5f90dbdca7bb5e12e2cb169dbe8f6e878cab"
+version = "0.751"
+url = "https://github.com/luau-lang/luau/releases/download/0.751/luau-ubuntu.zip"
+sha256 = "5078ded062b0fbc9a9250974b4bcaa6cd10886c24ca4cefa75ef6ab6bd4af1e9"
 
 [tools.luau-lsp]
 version = "1.71.0"
@@ -22,9 +22,9 @@ url = "https://github.com/pesde-pkg/pesde/releases/download/v0.7.6+registry.0.2.
 sha256 = "4291983ef066a62598fb37e7b2d148da566c8fe7e5a82f7a311f2affe26b9979"
 
 [tools.rojo]
-version = "7.8.0"
-url = "https://github.com/rojo-rbx/rojo/releases/download/v7.8.0/rojo-7.8.0-linux-x86_64.zip"
-sha256 = "a49c4ea3e0ec04eef8c15a3549e2b601ba4f9225b161729b163f291690931681"
+version = "7.8.1"
+url = "https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip"
+sha256 = "4d451aa970f3c5f2bd28382fab7998c4e4e15c2090ba5dbd59b807d6eeacd863"
 
 [tools.selene]
 version = "0.33.0"
