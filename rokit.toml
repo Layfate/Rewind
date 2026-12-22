@@ -1,8 +1,12 @@
 # Toolchain manager: https://github.com/rojo-rbx/rokit  (run `rokit install`)
+# The only place tool versions are written. CI installs the same versions from
+# tools.lock: after changing one here, run `python3 scripts/tools.py lock`.
 [tools]
 rojo = "rojo-rbx/rojo@7.8.0"
 wally = "UpliftGames/wally@0.3.2"
+pesde = "pesde-pkg/pesde@0.7.6+registry.0.2.4"
 lune = "lune-org/lune@0.11.2"
+luau = "luau-lang/luau@0.750"
 selene = "Kampfkarren/selene@0.33.0"
 stylua = "JohnnyMorganz/StyLua@2.7.0"
 luau-lsp = "JohnnyMorganz/luau-lsp@1.71.0"
