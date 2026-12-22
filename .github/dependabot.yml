@@ -1,0 +1,16 @@
+# Keeps the GitHub Actions up to date. Actions are pinned to commit SHAs with
+# the version in a comment; Dependabot updates both.
+# Tools in rokit.toml are updated by Renovate instead (see renovate.json).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Don't take a release in its first week: most compromised releases are
+    # caught and pulled by then.
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
